@@ -1,0 +1,21 @@
+# Environment
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# System
+.DS_Store
+
+# Test reports
+coverage/
+htmlcov/
+.coverage
+playwright-report/
+test-results/
