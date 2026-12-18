@@ -164,3 +164,145 @@ This initial setup establishes the project infrastructure:
 - Automated unit and E2E tests.
 
 Database integration, file upload integration, and AI-based RFP processing will be implemented in subsequent development tasks.
+
+Task 1 notes:
+
+1. Frontend- React project setup options 
+
+Vite, Fast a React project setup 
+
+Create React App, Older React setup tool; currently deprecated 
+
+Next.js, React-based framework with routing, server-side rendering etc. 
+
+Selected Vite because our project uses a separate backend. Vite provides a fast and simple React development environment without requiring additional server-side features. 
+
+2.Python Backend Framework 
+
+FastAPI, Modern Python framework, API development designed 
+
+Flask, Lightweight framework; features need to be added 
+
+Django, Full-featured framework; ORM, admin, authentication built-in 
+
+Selected FastAPI because it provides easy API development, automatic API documentation, built-in data validation, and seamless communication between the React frontend and Python backend.FastAPI helps the frontend and backend communicate through APIs. 
+
+3.Python Database Libraries 
+
+Compared SQLAlchemy, SQLModel, and Django ORM. 
+
+Selected SQLAlchemy for its flexibility and PostgreSQL integration. 
+
+Suitable for a FastAPI-based backend. 
+
+Selected SQLAlchemy because it offers flexibility and works well with FastAPI and PostgreSQL. 
+
+4.Database Migration Tools 
+
+Alembic, SQLAlchemy-based migration tool 
+
+Django Migrations, Django ORM  built-in migration tool 
+
+Yoyo Migrations, Python-based SQL migration tool 
+
+Selected Alembic for SQLAlchemy compatibility. 
+
+Supports version-controlled database schema changes and rollback. 
+
+5.Testing Tools 
+
+unittest: Usually uses classes (unittest.TestCase) and methods. 
+
+pytest: Can use simple functions. Classes are optional. 
+
+nose2: Usually uses unittest-style classes and methods. 
+
+Selected pytest for its simple syntax and fixture support. Suitable for testing FastAPI backend APIs. 
+
+Frontend Testing 
+
+Vitest, Fast testing framework; Vite integration 
+
+Jest, Popular JavaScript testing framework 
+
+React Testing Library, React components user perspective-la testing library. 
+
+Selected Vitest because of its native Vite integration. 
+
+Selected React Testing Library for testing React components from a user perspective. 
+
+End-to-End Testing (E2E) 
+
+Playwright, Multiple browsers support; modern E2E testing 
+
+Cypress, Browser-based E2E testing 
+
+Selenium, Browser automation testing 
+
+Selected Playwright for cross-browser support and reliable browser automation. Suitable for testing complete frontend and backend user flows. 
+
+6.File Storage: MinIO vs Amazon S3 
+
+MinIO 
+
+Local machine-la run pannalam. 
+
+S3-compatible object storage. 
+
+Development and testing-ku useful. 
+
+Silo 
+
+MinIO fork maintained. 
+
+Supports S3-compatible object storage APIs. 
+
+Amazon S3 
+
+AWS cloud storage. 
+
+Scalable and managed service. 
+
+Production applications-ku useful. 
+
+Selected Silo (pgsty/silo:latest) 
+
+Selected Silo because MinIO was unavailable in our development environment. Silo provides MinIO-compatible S3 APIs and can run locally using Docker Compose. 
+
+7.Database – PostgreSQL vs MySQL vs SQLite 
+
+PostgreSQL – Advanced relational database with strong SQL support. 
+
+MySQL – Popular relational database. 
+
+SQLite – Lightweight file-based database. 
+
+Selected PostgreSQL because it supports relational data, transactions, and scalable application development. 
+
+8.Containerization – Docker vs Podman vs Virtual Machines 
+
+Docker – Container platform with Docker Compose support. 
+
+Podman – Container engine with daemonless architecture. 
+
+Virtual Machines – Run complete operating systems with separate resources. 
+
+Selected Docker because Docker Compose makes it easy to run frontend, backend, database, and storage services together. 
+
+ ### Local File Storage: Silo vs Amazon S3
+
+We use Silo for local development because it provides an S3-compatible
+API.
+
+Our project uses the `pgsty/silo:latest` Docker image, which is a
+MinIO-compatible fork.
+
+If we move to Amazon S3 in production, we need to configure:
+- AWS S3 bucket name
+- AWS region and S3 endpoint
+- AWS credentials or IAM role permissions
+
+Since Silo and Amazon S3 support S3-compatible APIs, most file
+storage application logic can remain the same if we use a compatible
+S3 SDK. We mainly need to update the storage configuration and
+credentials.

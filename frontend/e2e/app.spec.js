@@ -1,13 +1,18 @@
+
 import { test, expect } from '@playwright/test'
 
-test('RFP application loads successfully', async ({ page }) => {
+test('login page loads successfully', async ({ page }) => {
   await page.goto('/')
 
   await expect(
-    page.getByText('RFP Management System')
+    page.getByText('Sign in to Signal78')
   ).toBeVisible()
 
   await expect(
-    page.getByText('Backend Status: healthy')
+    page.getByLabel('Email')
+  ).toBeVisible()
+
+  await expect(
+    page.getByRole('textbox', { name: 'Password' })
   ).toBeVisible()
 })
