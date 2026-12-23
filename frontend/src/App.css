@@ -245,3 +245,121 @@ textarea {
     border-radius: 24px;
   }
 }
+/* Dashboard layout */
+.app-layout {
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+.topbar {
+  height: 72px;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  background: #fff;
+  border-bottom: 1px solid #e5e8ef;
+}
+
+.topbar-logo {
+  font-size: 23px;
+  font-weight: 700;
+  color: #1e2742;
+}
+
+.topbar-logo span {
+  color: #dc3472;
+  margin-left: 4px;
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 100%;
+}
+
+.nav-link {
+  height: 100%;
+  padding: 0 5px;
+  border: none;
+  background: transparent;
+  color: #687087;
+  font-size: 15px;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+.nav-link.active {
+  color: #1e2742;
+  font-weight: 600;
+  border-bottom-color: #dc3472;
+}
+
+.user-section {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-name {
+  color: #1e2742;
+  font-weight: 600;
+}
+
+.logout-btn {
+  border: 1px solid #d8dce5;
+  background: #fff;
+  color: #1e2742;
+  padding: 9px 17px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #f5f6fa;
+}
+
+.dashboard-content {
+  padding: 48px;
+  color: #1e2742;
+}
+
+.dashboard-content h1 {
+  font-size: 28px;
+  margin: 0 0 16px;
+}
+
+.coming-soon {
+  text-align: center;
+  padding: 100px 20px;
+}
+
+.coming-soon p {
+  color: #687087;
+  font-size: 16px;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0 14px;
+    gap: 15px;
+  }
+
+  .main-nav {
+    gap: 10px;
+  }
+
+  .user-section {
+    gap: 8px;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .dashboard-content {
+    padding: 24px;
+  }
+}

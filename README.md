@@ -1,3 +1,4 @@
+
 # RFP Management System
 
 A full-stack RFP (Request for Proposal) management application built using React, FastAPI, PostgreSQL, Silo, and Docker.
@@ -10,6 +11,7 @@ A full-stack RFP (Request for Proposal) management application built using React
 | Backend | Python + FastAPI |
 | Database | PostgreSQL |
 | ORM | SQLAlchemy |
+| Database Migrations | Alembic |
 | Object Storage | Silo (MinIO fork, S3-compatible) |
 | Authentication | JWT |
 | Password Hashing | Argon2 |
@@ -20,18 +22,24 @@ A full-stack RFP (Request for Proposal) management application built using React
 
 ## Current Features
 
-- React frontend application.
-- FastAPI backend with health-check endpoint.
-- Frontend-backend communication through REST APIs.
+- React frontend application using Vite.
+- FastAPI backend with REST APIs.
 - PostgreSQL database integration.
+- SQLAlchemy ORM.
+- Alembic database migrations.
 - Docker Compose configuration for application services.
 - Persistent Docker volumes for PostgreSQL and Silo.
-- Admin login with email and password.
+- User and role management database models.
+- Admin user seeding through environment variables.
 - Password hashing using Argon2.
 - JWT-based authentication.
-- Protected `/me` endpoint.
-- Login validation and inactive-user checks.
+- Protected API endpoints.
+- Login and logout functionality.
+- Authenticated user profile endpoint.
+- Inactive-user validation.
 - Show/hide password functionality.
+- RFP dashboard navigation.
+- Brain and Files sections with Coming soon status.
 - Backend unit tests using Pytest.
 - Frontend component tests using Vitest and React Testing Library.
 - End-to-end testing using Playwright.
@@ -47,6 +55,9 @@ rfp-project/
 │   ├── models.py
 │   ├── security.py
 │   ├── seed_admin.py
+│   ├── migrations/
+│   │   ├── env.py
+│   │   └── versions/
 │   ├── tests/
 │   │   ├── test_health.py
 │   │   └── test_auth.py
@@ -85,15 +96,18 @@ Create a `.env` file in the project root using `.env.example` as a reference.
 
 Configure the required environment variables:
 
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_DB`
-- `DATABASE_URL`
-- `MINIO_ROOT_USER`
-- `MINIO_ROOT_PASSWORD`
-- `ADMIN_EMAIL`
-- `ADMIN_PASSWORD`
-- `SECRET_KEY`
+| Variable | Purpose |
+|---|---|
+| POSTGRES_USER | PostgreSQL username |
+| POSTGRES_PASSWORD | PostgreSQL password |
+| POSTGRES_DB | Database name |
+| DATABASE_URL | Database connection URL |
+| MINIO_ROOT_USER | Silo root username |
+| MINIO_ROOT_PASSWORD | Silo root password |
+| ADMIN_NAME | Initial admin name |
+| ADMIN_EMAIL | Initial admin email |
+| ADMIN_PASSWORD | Initial admin password |
+| SECRET_KEY | JWT signing secret |
 
 Do not commit the `.env` file to Git. Use secure values for passwords and the JWT secret.
 
@@ -131,30 +145,138 @@ Docker volumes preserve PostgreSQL and Silo data when containers are stopped or 
 
 ## Authentication
 
-The application provides admin-only login functionality.
+The application provides admin login functionality using JWT authentication.
 
 ### Login
 
 - Admin credentials are configured using environment variables.
 - Passwords are stored as Argon2 hashes, not plain text.
-- The login endpoint validates the email and password.
-- Inactive admin accounts cannot log in.
+- The login endpoint validates email and password.
+- Inactive users cannot log in.
 - Successful login returns a JWT access token.
 
 ### JWT Authentication
 
 - JWT uses the HS256 signing algorithm.
-- The token expires after 30 minutes.
-- The `/me` endpoint requires a valid bearer token.
+- The access token expires after 30 minutes.
+- Protected endpoints require a valid bearer token.
 - Invalid, expired, or missing tokens are rejected.
+- The frontend stores the token in React application state.
+- Logout clears the frontend authentication state.
 
 ### API Endpoints
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Check backend health |
-| POST | `/login` | Authenticate admin |
-| GET | `/me` | Get authenticated admin details |
+| Method | Endpoint | Authentication | Purpose |
+|---|---|---|---|
+| GET | `/health` | Public | Check backend health |
+| POST | `/auth/login` | Public | Authenticate user |
+| POST | `/auth/logout` | Required | Logout user |
+| GET | `/auth/me` | Required | Get authenticated user details |
+
+The health endpoint remains public for Docker health checks.
+
+## Database Models
+
+The application uses SQLAlchemy ORM with PostgreSQL.
+
+### Users Table
+
+Stores user information.
+
+| Field | Description |
+|---|---|
+| id | Primary key |
+| name | User name |
+| email | Unique email address |
+| hashed_password | Argon2 password hash |
+| role_id | Foreign key referencing roles |
+| is_active | User account status |
+| created_at | Account creation timestamp |
+
+### Roles Table
+
+Stores available user roles.
+
+| Field | Description |
+|---|---|
+| id | Primary key |
+| name | Unique role name |
+
+The users table references the roles table through `role_id`.
+
+This design allows new roles to be added without modifying the users table.
+
+## Database Migrations
+
+Alembic is used to manage database schema changes.
+
+Apply database migrations:
+
+```bash
+docker compose exec backend alembic upgrade head
+```
+
+Check the current migration revision:
+
+```bash
+docker compose exec backend alembic current
+```
+
+View migration history:
+
+```bash
+docker compose exec backend alembic history
+```
+
+Database schema changes are managed through migrations instead of relying on automatic table creation.
+
+## Admin Seeding
+
+The admin user is created using environment variables.
+
+Required variables:
+
+- `ADMIN_NAME`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD`
+
+Run the seed command:
+
+```bash
+docker compose exec backend python seed_admin.py
+```
+
+The seed script:
+
+- Checks whether the admin role exists.
+- Creates the admin role if required.
+- Checks whether the admin user already exists.
+- Creates the admin with an Argon2 hashed password if not present.
+- Verifies the existing admin profile and role when the user already exists.
+
+## Frontend Application
+
+### Login Page
+
+- Email and password login form.
+- Email validation.
+- Password show/hide functionality.
+- Login error handling.
+- Backend authentication integration.
+
+### Dashboard
+
+After successful login, the user can access the dashboard.
+
+Navigation sections:
+
+| Section | Status |
+|---|---|
+| RFPs | Available |
+| Brain | Coming soon |
+| Files | Coming soon |
+
+The dashboard displays the authenticated user's name and provides a logout option.
 
 ## Run Automated Tests
 
@@ -170,32 +292,59 @@ This command executes:
 2. Frontend tests with Vitest and coverage.
 3. End-to-end tests with Playwright.
 
-Run backend tests separately:
+### Run Backend Tests Separately
 
 ```bash
-cd backend
-.venv/bin/python3 -m pytest --cov=main
+npm run test:backend
 ```
 
-Run frontend tests separately:
+### Run Frontend Tests Separately
 
 ```bash
 npm run test:frontend
 ```
 
-Run E2E tests separately:
+### Run E2E Tests Separately
 
 ```bash
 npm run test:e2e
+```
+
+### Run Frontend Coverage Separately
+
+From the frontend directory:
+
+```bash
+cd frontend
+npm run test:coverage
 ```
 
 ## Test Results
 
 The complete automated test suite was executed successfully.
 
-- Backend tests: Passed.
-- Frontend tests: Passed.
-- Playwright E2E tests: Passed.
+| Test Suite | Tests Passed | Coverage |
+|---|---:|---:|
+| Backend (Pytest) | 11/11 | 100% |
+| Frontend (Vitest) | 13/13 | 100% |
+| Playwright E2E | 4/4 | Passed |
+| Total | 28/28 | — |
+
+### Frontend Coverage
+
+| Metric | Coverage |
+|---|---:|
+| Statements | 100% |
+| Branches | 100% |
+| Functions | 100% |
+| Lines | 100% |
+
+Backend coverage:
+
+- Statements: 100%
+- Backend `main.py`: 100%
+
+All 28 automated tests passed successfully.
 
 ## Storage Technology
 
@@ -328,11 +477,25 @@ Docker Compose makes it easy to run the frontend, backend, database, and storage
 
 The project currently includes:
 
+### Task 1 – Project Setup
+
 - Frontend and backend application setup.
 - Backend health-check API.
 - PostgreSQL integration.
 - Silo object storage service.
 - Docker Compose configuration.
-- Admin authentication and JWT-based protected API access.
-- Automated backend, frontend, and E2E tests.
+- Technology evaluation and documentation.
 
+### Task 2 – Users and Login
+
+- User and role database models.
+- Alembic database migrations.
+- Admin seed script.
+- Argon2 password hashing.
+- JWT authentication.
+- Login, logout, and authenticated profile APIs.
+- Protected API access.
+- Login UI and authenticated dashboard.
+- Frontend and backend unit tests.
+- Playwright E2E tests.
+- 100% backend and frontend code coverage.
