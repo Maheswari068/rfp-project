@@ -116,7 +116,7 @@ def login(credentials: LoginRequest):
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password",
+                detail="Invalid email or password.",
             )
 
         if not user.is_active:
@@ -137,9 +137,10 @@ def login(credentials: LoginRequest):
 
 
 # All authenticated application endpoints go inside this router.
+
 protected_router = APIRouter(
     prefix="/auth",
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(require_admin)],
 )
 
 

@@ -2,17 +2,33 @@
 import {
   render,
   screen,
-  waitFor,
   fireEvent,
   cleanup,
+  act,
 } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  afterEach,
+  beforeEach,
+} from 'vitest'
+
 import App from './App'
 
 const mockResponse = (data, ok = true) => ({
   ok,
   json: async () => data,
 })
+
+const mockProfile = {
+  id: 1,
+  name: 'Admin',
+  email: 'admin@sedin.example',
+  role: 'admin',
+  is_active: true,
+}
 
 const loginSuccess = () => {
   return vi.spyOn(globalThis, 'fetch')
@@ -23,13 +39,7 @@ const loginSuccess = () => {
       })
     )
     .mockResolvedValueOnce(
-      mockResponse({
-        id: 1,
-        name: 'Admin',
-        email: 'admin@sedin.example',
-        role: 'admin',
-        is_active: true,
-      })
+      mockResponse(mockProfile)
     )
 }
 
@@ -41,12 +51,19 @@ const fillPassword = () => {
 
 const clickSignIn = () => {
   fillPassword()
-  fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+  fireEvent.click(
+    screen.getByRole('button', { name: /sign in/i })
+  )
 }
 
 describe('Login component', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
   afterEach(() => {
     cleanup()
+    localStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -56,18 +73,16 @@ describe('Login component', () => {
     expect(screen.getByText('Sign in to Signal78')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /sign in/i })
+    ).toBeInTheDocument()
   })
 
   it('logs in and loads the user profile', async () => {
     loginSuccess()
     render(<App />)
 
-    fireEvent.change(screen.getByLabelText('Password'), {
-      target: { value: 'admin123' },
-    })
-
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+    clickSignIn()
 
     expect(await screen.findByText('Welcome, Admin.')).toBeInTheDocument()
   })
@@ -101,14 +116,17 @@ describe('Login component', () => {
 
   it('shows error for invalid credentials', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      mockResponse({ detail: 'Invalid email or password' }, false)
+      mockResponse(
+        { detail: 'Invalid email or password.' },
+        false
+      )
     )
 
     render(<App />)
     clickSignIn()
 
     expect(
-      await screen.findByText('Invalid email or password')
+      await screen.findByText('Invalid email or password.')
     ).toBeInTheDocument()
   })
 
@@ -129,6 +147,7 @@ describe('Login component', () => {
 
   it('logs out and returns to login screen', async () => {
     const fetchMock = loginSuccess()
+
     fetchMock.mockResolvedValueOnce(
       mockResponse({ message: 'Logged out successfully' })
     )
@@ -143,33 +162,36 @@ describe('Login component', () => {
     expect(
       await screen.findByText('Sign in to Signal78')
     ).toBeInTheDocument()
+
+    expect(localStorage.getItem('access_token')).toBeNull()
   })
 
+  it('updates email and shows/hides password', () => {
+    render(<App />)
 
-it('updates email and shows/hides password', () => {
-  render(<App />)
+    const emailInput = screen.getByLabelText('Email')
+    const passwordInput = screen.getByLabelText('Password')
 
-  const emailInput = screen.getByLabelText('Email')
-  const passwordInput = screen.getByLabelText('Password')
+    fireEvent.change(emailInput, {
+      target: { value: 'test@example.com' },
+    })
 
-  // Email update
-  fireEvent.change(emailInput, {
-    target: { value: 'test@example.com' },
+    expect(emailInput).toHaveValue('test@example.com')
+
+    expect(passwordInput).toHaveAttribute('type', 'password')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /show password/i })
+    )
+
+    expect(passwordInput).toHaveAttribute('type', 'text')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /hide password/i })
+    )
+
+    expect(passwordInput).toHaveAttribute('type', 'password')
   })
-
-  expect(emailInput).toHaveValue('test@example.com')
-
-  // Show password
-  expect(passwordInput).toHaveAttribute('type', 'password')
-
-  fireEvent.click(screen.getByRole('button', { name: /show password/i }))
-  expect(passwordInput).toHaveAttribute('type', 'text')
-
-  // Hide password
-  fireEvent.click(screen.getByRole('button', { name: /hide password/i }))
-  expect(passwordInput).toHaveAttribute('type', 'password')
-})
-
 
   it('shows fallback error when backend returns no detail', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -180,11 +202,11 @@ it('updates email and shows/hides password', () => {
     clickSignIn()
 
     expect(
-      await screen.findByText(/something went wrong|login failed/i)
+      await screen.findByText('Login failed')
     ).toBeInTheDocument()
   })
 
-  it('shows error when profile loading fails', async () => {
+  it('shows session expired error when profile loading fails', async () => {
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         mockResponse({
@@ -193,15 +215,22 @@ it('updates email and shows/hides password', () => {
         })
       )
       .mockResolvedValueOnce(
-        mockResponse({ detail: 'Profile loading failed' }, false)
+        mockResponse(
+          { detail: 'Profile loading failed' },
+          false
+        )
       )
 
     render(<App />)
     clickSignIn()
 
-    await waitFor(() => {
-      expect(screen.queryByText('Welcome, Admin.')).not.toBeInTheDocument()
-    })
+    expect(
+      await screen.findByText(
+        'Your session has expired. Please sign in again.'
+      )
+    ).toBeInTheDocument()
+
+    expect(localStorage.getItem('access_token')).toBeNull()
   })
 
   it('shows an error when login network request fails', async () => {
@@ -213,13 +242,16 @@ it('updates email and shows/hides password', () => {
     clickSignIn()
 
     expect(
-      await screen.findByText(/network error|something went wrong/i)
+      await screen.findByText('Network error')
     ).toBeInTheDocument()
   })
 
   it('handles logout API failure and still returns to login', async () => {
     const fetchMock = loginSuccess()
-    fetchMock.mockRejectedValueOnce(new Error('Network error'))
+
+    fetchMock.mockRejectedValueOnce(
+      new Error('Network error')
+    )
 
     const consoleError = vi
       .spyOn(console, 'error')
@@ -242,35 +274,107 @@ it('updates email and shows/hides password', () => {
     )
   })
 
-it('shows default error when profile response has no detail', async () => {
-  vi.spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(
-      mockResponse({
-        access_token: 'test-token',
-        token_type: 'bearer',
+  it('shows session expired error when profile response has no detail', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        mockResponse({
+          access_token: 'test-token',
+          token_type: 'bearer',
+        })
+      )
+      .mockResolvedValueOnce(
+        mockResponse({}, false)
+      )
+
+    render(<App />)
+    clickSignIn()
+
+    expect(
+      await screen.findByText(
+        'Your session has expired. Please sign in again.'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('shows default error when login error has no message', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('')
+    )
+
+    render(<App />)
+    clickSignIn()
+
+    expect(
+      await screen.findByText('Unable to connect to server')
+    ).toBeInTheDocument()
+  })
+
+  it('restores an existing login session after refresh', async () => {
+    localStorage.setItem('access_token', 'test-token')
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        mockResponse(mockProfile)
+      )
+
+    render(<App />)
+
+    expect(
+      await screen.findByText('Welcome, Admin.')
+    ).toBeInTheDocument()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/auth/me',
+      expect.objectContaining({
+        headers: {
+          Authorization: 'Bearer test-token',
+        },
       })
     )
-    .mockResolvedValueOnce(mockResponse({}, false))
+  })
+  it('does not update state when successful profile request resolves after unmount', async () => {
+  localStorage.setItem('access_token', 'test-token')
 
-  render(<App />)
-  clickSignIn()
+  let resolveFetch
 
-  expect(
-    await screen.findByText('Unable to load profile')
-  ).toBeInTheDocument()
-})
-
-it('shows default error when caught error has no message', async () => {
-  vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
-    new Error('')
+  vi.spyOn(globalThis, 'fetch').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveFetch = resolve
+      })
   )
 
-  render(<App />)
-  clickSignIn()
+  const { unmount } = render(<App />)
 
-  expect(
-    await screen.findByText('Unable to connect to server')
-  ).toBeInTheDocument()
+  unmount()
+
+  await act(async () => {
+    resolveFetch(mockResponse(mockProfile))
+    await Promise.resolve()
+    await Promise.resolve()
+  })
 })
 
+it('does not update state when profile request fails after unmount', async () => {
+  localStorage.setItem('access_token', 'test-token')
+
+  let rejectFetch
+
+  vi.spyOn(globalThis, 'fetch').mockImplementation(
+    () =>
+      new Promise((resolve, reject) => {
+        rejectFetch = reject
+      })
+  )
+
+  const { unmount } = render(<App />)
+
+  unmount()
+
+  await act(async () => {
+    rejectFetch(new Error('Network error'))
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+})
 })

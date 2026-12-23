@@ -326,9 +326,9 @@ The complete automated test suite was executed successfully.
 | Test Suite | Tests Passed | Coverage |
 |---|---:|---:|
 | Backend (Pytest) | 11/11 | 100% |
-| Frontend (Vitest) | 13/13 | 100% |
-| Playwright E2E | 4/4 | Passed |
-| Total | 28/28 | — |
+| Frontend (Vitest) | 16/16 | 100% |
+| Playwright E2E | 6/6 | Passed |
+| Total | 33/33 | — |
 
 ### Frontend Coverage
 
@@ -344,7 +344,7 @@ Backend coverage:
 - Statements: 100%
 - Backend `main.py`: 100%
 
-All 28 automated tests passed successfully.
+All 33 automated tests passed successfully.
 
 ## Storage Technology
 
